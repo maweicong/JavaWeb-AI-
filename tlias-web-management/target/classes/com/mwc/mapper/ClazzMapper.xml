@@ -1,0 +1,58 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mwc.mapper.ClazzMapper">
+    <select id="list" resultType="com.mwc.pojo.Clazz">
+        select
+        c.*,
+        e.name as masterName,
+        <![CDATA[
+CASE
+    WHEN NOW() > c.end_date THEN '已结课'
+    WHEN NOW() < c.begin_date THEN '未开始'
+    ELSE '在读中'
+END AS status
+]]>
+        from
+        clazz as c
+        left join
+        emp as e on c.master_id = e.id
+
+        <where>
+
+            <if test="name !=null  and name != ''">
+                and c.name like concat('%', #{name}, '%')
+            </if>
+
+
+            <if test="begin !=null  and end != null">
+                and c.end_date between #{begin} and #{end}
+            </if>
+
+        </where>
+        order by c.id desc
+
+    </select>
+    <delete id="delete">
+        delete from clazz where id = #{id}
+    </delete>
+
+    <insert id="add">
+        insert into clazz (name, room, begin_date, end_date, master_id, subject, create_time, update_time)
+        values (#{name}, #{room}, #{beginDate}, #{endDate}, #{masterId}, #{subject}, #{createTime}, #{updateTime})
+    </insert>
+    
+    <!--根据id查询班级数据-->
+    <select id="findById" resultType="com.mwc.pojo.Clazz">
+            select id, name, room, begin_date, end_date, master_id, subject, create_time, update_time from clazz where id = #{id}
+    </select>
+    <!--该接口用于修改班级的数据信息-->
+    <update id="update">
+        update clazz set name = #{name}, room = #{room}, begin_date = #{beginDate}, end_date = #{endDate}, master_id = #{masterId}, subject = #{subject}, create_time = #{createTime}, update_time = #{updateTime} where id = #{id}
+    </update>
+
+    <!--查询全部班级-->
+    <select id="findAll" resultType="com.mwc.pojo.Clazz">
+        select id, name, room, begin_date, end_date, master_id, subject, create_time, update_time from clazz
+    </select>
+</mapper>

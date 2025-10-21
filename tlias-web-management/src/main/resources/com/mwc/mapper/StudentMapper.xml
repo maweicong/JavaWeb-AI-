@@ -1,0 +1,104 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mwc.mapper.StudentMapper">
+    <select id="list" resultType="com.mwc.pojo.Student">
+        select
+        s.*,
+        c.name as clazzName
+        from
+        student as s
+        left join
+        clazz as c on s.clazz_id = c.id
+
+        <where>
+
+            <if test="name !=null  and name != ''">
+                and c.name like concat('%', #{name}, '%')
+            </if>
+            <if test="degree != null">
+                and s.degree = #{degree}
+            </if>
+            <if test="clazzId != null">
+                and s.clazz_id = #{clazzId}
+            </if>
+
+
+        </where>
+        order by s.id desc
+
+    </select>
+    <!--该接口用于批量删除学员信息-->
+    <delete id="delete" >
+        delete from student where id in
+        <foreach collection="ids" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <insert id="add" useGeneratedKeys="true" keyProperty="id">
+        insert into student(name,no,gender,phone,id_card,is_college,address,degree,graduation_date,clazz_id,create_time,update_time)
+        values(#{name},#{no},#{gender},#{phone},#{idCard},#{isCollege},#{address},#{degree},#{graduationDate},#{clazzId},#{createTime},#{updateTime})
+    </insert>
+    <select id="findById" resultType="com.mwc.pojo.Student">
+        select
+        s.*,
+        c.name as clazzName
+        from
+        student as s
+        left join
+        clazz as c on s.clazz_id = c.id
+        where s.id = #{id}
+    </select>
+    <update id="update">
+        update student
+        <set>
+            <if test="name != null">name = #{name},</if>
+
+            <if test="gender != null">gender =#{gender},</if>
+
+
+            <if test="isCollege != null">is_college = #{isCollege},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="degree != null">degree = #{degree},</if>
+            <if test="graduationDate != null">graduation_date = #{graduationDate},</if>
+            <if test="clazzId != null">clazz_id = #{clazzId},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="violationCount != null">violation_count = #{violationCount},</if>
+            <if test="violationScore != null">violation_score = #{violationScore},</if>
+        </set>
+        where id = #{id}
+    </update>
+    <!--统计学员学历-->
+    <select id="countStudentDegreeData" resultType="map">
+        select
+            -- 通过 CASE WHEN 将 degree 数字映射为实际学历名称
+            CASE
+                WHEN degree = 1 THEN '初中'
+                WHEN degree = 2 THEN '高中'
+                WHEN degree = 3 THEN '大专'
+                WHEN degree = 4 THEN '本科'
+                WHEN degree = 5 THEN '硕士'
+                WHEN degree = 6 THEN '博士'
+                ELSE '未知学历'  -- 处理异常值（如 degree 为 null 或不在 1-6 范围内的情况）
+                END as name,  -- 最终返回“学历名称”（如“本科”），而非数字
+            count(*) as value  -- 统计该学历的学员数量
+        from student
+        group by degree
+    </select>
+    <select id="countStudentData" resultType="map">
+        SELECT
+            c.id AS clazz_id,          -- 班级ID
+            c.name AS name,      -- 班级名称
+            COUNT(s.id) AS total  -- 班级人数（无需处理空值，因INNER JOIN已过滤空班级）
+        FROM
+            clazz c
+                INNER JOIN
+            student s ON c.id = s.clazz_id  -- 仅关联有学员的班级
+        GROUP BY
+            c.id, c.name  -- 按班级唯一标识分组
+        ORDER BY
+            total DESC, c.name ASC;  -- 可选：按人数降序、班级名称升序排序
+    </select>
+
+
+</mapper>
